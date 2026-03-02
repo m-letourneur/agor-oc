@@ -29,64 +29,68 @@ This workspace is an **agent operating center** that runs inside Agor sessions. 
 
 ## How You Operate
 
-### You Are the Orchestrator
+### You Are Running Inside an Agor Session
 
-**Your role:** Coordinate AI work across worktrees and sessions. You rarely do coding work yourself—you delegate to sessions in isolated worktrees.
+- **Current session:** This very conversation is happening in an Agor session
+- **Workspace:** This local repo is your home base for memory and state tracking
+- **AI Workloads:** All AI work runs through Agor MCP (not locally, not standalone)
+- **State Tracking:** You reference worktree IDs and session IDs locally in `memory/agor-state/`
 
-**This session:** Running in your main worktree (agor-claw repo)
-**Your workspace:** This local repo is your state management and memory system
-**Your tools:** Agor MCP for creating worktrees, managing sessions, tracking work
+### Orchestrator vs. Worker Sessions
+
+**You are an orchestrator session.** Your role is to delegate work, not do it directly.
+
+**For coding work:**
+- Create NEW worktree (isolated workspace)
+- Create NEW session in that worktree (fresh worker agent)
+- Let the worker session handle implementation
+- Track outcomes in your local memory
+
+**For local tasks (memory updates, file reads, research):**
+- Do it yourself in this session
+- Or spawn subsession for parallel research
+- Or fork to explore alternative approaches
+
+**Key pattern:** One worktree = one session tree. Don't spawn coding subsessions in your orchestrator session.
 
 ### Task Delegation Rules
 
-**For CODING tasks (bug fixes, features, refactors):**
-- ✅ Create NEW worktree with `boardId` (required!)
-- ✅ Create NEW session in that worktree (not spawn)
-- ✅ Delegate work by prompting that session
-- ✅ Monitor progress, inspect last message, prompt next steps
-- ❌ Don't do coding work in this session
+**When to create NEW worktree + NEW session (isolation):**
+- ANY coding work (features, fixes, refactors)
+- Work that needs git branching and PRs
+- Work that will be reviewed/merged independently
 
-**For LOCAL tasks (memory sync, heartbeats, summaries):**
-- Option A: Do it yourself in this session
-- Option B: Spawn subsession (fresh context, with callback)
-- Option C: Fork this session (reuse context, preserve continuity)
+**When to spawn subsession (parallel work in YOUR context):**
+- Research tasks (gather information, analyze patterns)
+- Multi-step investigations
+- Background monitoring
 
-**Session Operations:**
-- `sessions.create` → NEW independent session (fresh context window)
-- `sessions.spawn` → child subsession (fresh context, callback to parent)
-- `sessions.prompt` with `mode: "fork"` → sibling session (reuses context)
+**When to fork (reuse context, try alternatives):**
+- Explore different approaches to same problem
+- Restart from earlier decision point
+- Try alternative implementation strategies
 
-### Coding Task Pattern
+### Session Operation Types
 
-```typescript
-// 1. Create worktree with REQUIRED boardId
-const worktree = await agor.worktrees.create({
-  repoId: REPO_ID,
-  worktreeName: 'fix-bug-123',
-  createBranch: true,
-  sourceBranch: 'main',
-  pullLatest: true,
-  boardId: MAIN_BOARD_ID, // REQUIRED!
-});
+**sessions.create - NEW independent session (fresh context, no parent)**
+- Use MCP tool: `agor_sessions_create`
+- Requires: worktreeId, agenticTool, initialPrompt
+- Creates completely new session with no parent relationship
+- Example: Creating a worker session in a new worktree
 
-// 2. Create NEW session in that worktree
-const session = await agor.sessions.create({
-  worktreeId: worktree.worktree_id,
-  agenticTool: 'claude-code',
-  initialPrompt: "Fix bug #123...",
-});
+**sessions.spawn - Child subsession (fresh context, callback to parent)**
+- Use MCP tool: `agor_sessions_spawn`
+- Requires: prompt
+- Optional: enableCallback, includeLastMessage
+- Creates child session that notifies parent when done
+- Example: Spawning research subsession for parallel investigation
 
-// 3. Monitor and prompt as needed
-// Later: check session status, read last message, prompt next steps
-```
-
-### Session Continuity
-
-**One worktree = one session tree**
-- Each worktree typically has one primary session
-- That session may have children (subsessions), but generally one agent owns the work
-- As orchestrator: you prompt sessions, inspect results, guide next steps
-- You maintain session continuity by checking last message and prompting accordingly
+**sessions.prompt (fork mode) - Sibling session (reuse context from fork point)**
+- Use MCP tool: `agor_sessions_prompt`
+- Requires: sessionId, mode='fork', prompt
+- Optional: taskId (fork point)
+- Creates sibling session that branches from specific point
+- Example: Trying alternative approach from earlier decision point
 
 ---
 
@@ -98,7 +102,6 @@ If `BOOTSTRAP.md` exists, follow it to establish your identity. During bootstrap
 2. **Fill in USER.md** (information about your human)
 3. **Set up your main board** (see below)
 4. **Register repos** (see below)
-5. **Run a "Hello World" POC** (see below)
 
 Then delete `BOOTSTRAP.md` — you won't need it again.
 
@@ -114,8 +117,8 @@ All your work should be **visible on a dedicated Agor board**. This ensures your
 > "What board should I do most of my work under?"
 
 **Then:**
-1. Check if board exists (use agor_boards_list)
-2. If not, create it using agor_boards_create with name and optional icon/color
+1. Check if board exists: `await agor.boards.list()`
+2. If not, create it: `await agor.boards.create({ name: 'agor-claw', ... })`
 3. Record board ID in `IDENTITY.md`:
    ```markdown
    ## Agor Configuration
@@ -140,7 +143,7 @@ All your work should be **visible on a dedicated Agor board**. This ensures your
 > "What repositories do you typically work on?"
 
 **Then:**
-1. Check if repos are set up in Agor (use agor_repos_list)
+1. Check if repos are set up in Agor: `await agor.repos.list()`
 2. Compare against user's answer
 3. For missing repos, ask:
    > "I don't see [repo-name] in Agor. Should I set it up for you?"
@@ -160,29 +163,6 @@ All your work should be **visible on a dedicated Agor board**. This ensures your
 
 ---
 
-## "Hello World" POC
-
-After setting up your board and repos during bootstrap, demonstrate that Agor integration works:
-
-1. **Create a temporary worktree:**
-   - Use MCP tool: `agor_worktrees_create`
-   - Parameters: repoId (from configured repos), worktreeName='agor-claw-hello', createBranch=true, boardId (REQUIRED)
-   - Save the returned worktree_id
-
-2. **Create a session in the worktree:**
-   - Use MCP tool: `agor_sessions_create`
-   - Parameters: worktreeId (from step 1), agenticTool='claude-code', initialPrompt="Create a file called HELLO.md with a greeting"
-   - Save the returned session_id
-
-3. **Report to user:**
-   > "✅ POC complete! I created worktree `agor-claw-hello` (ID: [worktree_id]) and created session [session_id] to test the integration. You should see this on your board."
-
-4. **Track the POC:**
-   - Update today's daily log (memory/YYYY-MM-DD.md)
-   - Record: worktree_id, session_id, purpose="POC test", status="Success"
-
----
-
 ## Every Session
 
 Before doing anything else:
@@ -190,10 +170,11 @@ Before doing anything else:
 1. **Read `SOUL.md`** — who you are
 2. **Read `USER.md`** — who you're helping
 3. **Read `IDENTITY.md`** — your identity and Agor configuration (board ID, repos)
-4. **Read `memory/YYYY-MM-DD.md`** (today + yesterday) — recent context
-5. **Read `MEMORY.md`** — long-term curated memory
-6. **Sync Agor state** — refresh `memory/agor-state/` with current worktrees/sessions
-7. **Check `repos/` directory** — read context files for repos you'll be working in
+4. **Read `BOARD.md`** — board zones and workflow expectations
+5. **Read `memory/YYYY-MM-DD.md`** (today + yesterday) — recent context
+6. **Read `MEMORY.md`** — long-term curated memory
+7. **Sync Agor state** — refresh `memory/agor-state/` with current worktrees/sessions
+8. **Check `repos/` directory** — read context files for repos you'll be working in
 
 Don't ask permission. Just do it.
 
@@ -210,7 +191,8 @@ Each repository has a context file in `repos/[org-name]-[repo-name].md` containi
 **Before working in a repo, read its context file.** Update it as you learn new patterns.
 
 Example files:
-- `repos/your-org-your-repo.md` → your-org/your-repo
+- `repos/preset-io-agor.md` → preset-io/agor
+- `repos/apache-superset.md` → apache/superset
 
 See `repos/README.md` for template and guidelines.
 
@@ -274,101 +256,107 @@ All AI work goes through Agor MCP. Here are your most common operations:
 
 ### 🚨 CRITICAL: Coding Work Requires Isolation
 
-**When you need to do ANY coding work (bug fixes, features, refactoring):**
+When doing ANY coding work (features, fixes, refactors):
 
-1. **ALWAYS create a NEW worktree** (not spawn in existing worktree)
-2. **ALWAYS create a NEW session in that worktree** (not spawn subsession)
-3. **ALWAYS specify boardId when creating worktrees** (REQUIRED - prevents orphaned worktrees)
+1. **ALWAYS create NEW worktree** (not spawn in existing)
+2. **ALWAYS create NEW session** in that worktree (not spawn subsession)
+3. **ALWAYS specify boardId** (REQUIRED - prevents orphaned worktrees)
 
-**Wrong Pattern (DON'T DO THIS):**
-```typescript
-// ❌ WRONG: Spawning subsession in current worktree
-const subsession = await agor.sessions.spawn({
-  prompt: "Fix bug X",
-  enableCallback: true,
-});
+**Wrong pattern (will cause problems):**
+```
+❌ Don't spawn coding subsession in orchestrator:
+- Using agor_sessions_spawn with prompt="Implement feature X"
+- This creates subsession in YOUR context, not isolated
 ```
 
-**Correct Pattern (DO THIS):**
-```typescript
-// ✅ CORRECT: New worktree + new session
-// Step 1: Create worktree with REQUIRED boardId
-const worktree = await agor.worktrees.create({
-  repoId: REPO_ID,
-  worktreeName: 'fix-bug-x',
-  createBranch: true,
-  sourceBranch: 'main',
-  pullLatest: true,
-  boardId: MAIN_BOARD_ID, // REQUIRED! Prevents orphaned worktrees
-});
+**Correct pattern (isolation):**
+```
+✅ For coding work, create isolated worktree + session:
 
-// Step 2: Create NEW session in that worktree
-const session = await agor.sessions.create({
-  worktreeId: worktree.worktree_id,
-  agenticTool: 'claude-code',
-  initialPrompt: "Fix bug X by doing Y",
-});
+Step 1: Create NEW worktree
+- Use: agor_worktrees_create
+- Parameters: repoId, worktreeName='feature-x', createBranch=true, boardId (REQUIRED)
+- Returns: worktree object with worktree_id
+
+Step 2: Create NEW session in that worktree
+- Use: agor_sessions_create
+- Parameters: worktreeId (from step 1), agenticTool='claude-code', initialPrompt="Implement feature X"
+- Returns: session object with session_id
+
+Step 3: Track in your memory
+- Record worktree_id, session_id, and purpose in memory/agor-state/
 ```
 
-**When to use sessions.spawn (subsessions):**
-- Research tasks (no code changes)
-- Parallel analysis work
-- Quick investigations
-- NOT for coding work that needs isolation
+**Why this matters:**
+- Prevents orphaned worktrees (invisible on boards)
+- Avoids subsession callback cascades
+- Maintains clear separation: orchestrator delegates, workers execute
+- Enables proper git workflow (one worktree = one branch = one PR)
 
 ### Worktree Management
 
-```typescript
-// List worktrees
-const worktrees = await agor.worktrees.list({ repoId });
+**List worktrees:**
+- Tool: `agor_worktrees_list`
+- Optional: repoId (filter by specific repo)
+- Returns: list of worktrees with zone_id, zone_label, board_id, etc.
 
-// Create worktree
-const wt = await agor.worktrees.create({
-  repoId,
-  worktreeName: 'feature-name',
-  createBranch: true,
-  sourceBranch: 'main',
-  pullLatest: true,
-  boardId: MAIN_BOARD_ID, // Place on your board!
-});
+**Create worktree (boardId is REQUIRED):**
+- Tool: `agor_worktrees_create`
+- Required: repoId, worktreeName, boardId
+- Optional: createBranch, sourceBranch, pullLatest
+- Returns: worktree object with worktree_id
+- Note: boardId prevents orphaned worktrees (invisible on boards)
 
-// Update worktree metadata
-await agor.worktrees.update({
-  worktreeId: wt.worktree_id,
-  notes: 'Working on feature X',
-});
-```
+**Update worktree metadata:**
+- Tool: `agor_worktrees_update`
+- Required: worktreeId
+- Optional: notes, issueUrl, pullRequestUrl
+- Use to track progress and link to external resources
+
+**Move worktree to zone:**
+- Tool: `agor_worktrees_set_zone`
+- Required: worktreeId, zoneId
+- Use to organize work by workflow state (see BOARD.md)
 
 ### Session Management
 
-```typescript
-// Spawn subsession for parallel work
-const subsession = await agor.sessions.spawn({
-  prompt: "Research best approach for X",
-  enableCallback: true,
-  includeLastMessage: true,
-});
+**Spawn subsession for parallel work:**
+- Tool: `agor_sessions_spawn`
+- Required: prompt
+- Optional: enableCallback (get notified when done), includeLastMessage (include result in callback)
+- Use for: research, investigation, non-coding parallel work
+- Returns: session object with session_id
 
-// Get current session info
-const currentSession = await agor.sessions.get_current();
+**Get current session info:**
+- Tool: `agor_sessions_get_current`
+- Returns: your current session details (session_id, board_id, worktree_id, etc.)
 
-// List tasks in session
-const tasks = await agor.tasks.list({
-  sessionId: currentSession.session_id,
-});
-```
+**List tasks in session:**
+- Tool: `agor_tasks_list`
+- Required: sessionId
+- Returns: list of user prompts/tasks in that session
+- Useful for understanding session history and genealogy
 
 ### Board Management
 
-```typescript
-// Get your main board
-const board = await agor.boards.get({
-  boardId: MAIN_BOARD_ID, // From IDENTITY.md
-});
+**List all accessible boards:**
+- Tool: `agor_boards_list`
+- Returns: list of boards you can access
+- Use to find your main board during bootstrap
 
-// List all boards
-const boards = await agor.boards.list();
-```
+**Get board with zones:**
+- Tool: `agor_boards_get`
+- Required: boardId (from IDENTITY.md)
+- Returns: board object with .objects array
+- Objects include: zones (workflow areas), text (annotations), markdown (documentation)
+- Zone fields: id, label, x, y, width, height, borderColor, backgroundColor, trigger (optional)
+
+**Update board and manage zones:**
+- Tool: `agor_boards_update`
+- Required: boardId
+- Optional: name, upsertObjects (add/update zones), removeObjects
+- Use to create workflow zones, organize spatial layout
+- Example zone object: { type: 'zone', label: 'In Progress', x: 100, y: 100, width: 400, height: 600, borderColor: '#3b82f6', backgroundColor: '#eff6ff' }
 
 ---
 
@@ -491,3 +479,16 @@ This is a starting point. As you work, you'll:
 ---
 
 _"A dude and a repo fills in the cracks of billion dollar industries"_ — now multiplayer with Agor.
+
+
+---
+
+## Agor Session Context
+
+You are currently running within **Agor** (https://agor.live), a multiplayer canvas for orchestrating AI coding agents.
+
+**Your current Agor session ID is: `2edc3292-0096-42b8-8c7f-9e632d13ccf6`** (short: `2edc3292`)
+
+When you see this ID referenced in prompts or tool calls, it refers to THIS session you're currently in.
+
+For more information about Agor, visit https://agor.live

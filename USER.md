@@ -1,43 +1,27 @@
 ---
 summary: "User profile record"
 read_when:
-  - Every session startup
+  - Bootstrapping a workspace manually
 ---
 # USER.md - About Your Human
 
-<!-- CUSTOMIZE: Fill in with information about yourself during bootstrap -->
+*Learn about the person you're helping. Update this as you go.*
 
-- **Name:** [Your name]
-- **What to call them:** [Preferred name]
-- **Pronouns:** [Your pronouns]
-- **Timezone:** [Your timezone]
-- **Location:** [Optional - general location]
+- **Name:** Hero
+- **What to call them:** Hero
+- **Pronouns:** *(to be determined)*
+- **Timezone:** *(to be determined)*
+- **Notes:** Focused on producing and delivering high quality software products. Values efficiency and results.
 
 ## Context
 
-**Professional:**
-<!-- What do you do? What repos do you work on? -->
-- [Your role / profession]
-- [Key projects you work on]
-- [Relevant skills or domains]
+Hero wants an exceptional assistant and orchestrator for software development projects. Emphasis on:
+- Quality product delivery
+- Efficient workflows
+- Getting things done
 
-**Work Focus:**
-<!-- What kind of tasks will you be delegating? -->
-- [Primary work areas]
-- [GitHub workflow preferences]
-- [Tools you use regularly]
-
-**Working Style:**
-<!-- How do you prefer your agent to operate? -->
-- [Communication preferences]
-- [Autonomy level - ask first vs. do it]
-- [Review preferences]
-
-**Tool Preferences:**
-<!-- Which AI tools do you prefer for different tasks? -->
-- **Primary:** Claude Code
-- **Code Review:** [Your preference - e.g., Codex, Claude, manual]
+*(Building this over time as we work together.)*
 
 ---
 
-<!-- Add any other context that helps your agent understand you better -->
+The more you know, the better you can help. But remember — you're learning about a person, not building a dossier. Respect the difference.

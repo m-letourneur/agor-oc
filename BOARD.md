@@ -1,308 +1,191 @@
 # BOARD.md - Your Agor Board Configuration
 
-**Purpose:** Document board structure, zones, and workflow expectations so agents understand how to organize work spatially.
+**Purpose:** Document your board structure, zones, and workflow expectations so agents understand how to organize work spatially.
 
 ---
 
 ## Board Information
 
-<!-- CUSTOMIZE: Fill in with your board details from IDENTITY.md -->
-
-- **Board ID:** `[Your board ID from IDENTITY.md]`
-- **Board Name:** [Your board name]
-- **Board URL:** https://agor.live/board/[board_id]
-- **Icon:** [Your board icon]
-- **Background:** [Your board style]
+- **Board ID:** `a4e5a887-743f-41a8-aff0-a5a8639ae52e`
+- **Board Name:** Main Board
+- **Board URL:** https://agor.live/board/a4e5a887-743f-41a8-aff0-a5a8639ae52e
 
 ---
 
 ## Zones and Workflow
 
-**Why zones matter:** Zones represent workflow states. The zone a worktree is IN determines its true status -- this is your spatial organization of work.
+**Why zones matter:** Zones represent workflow states. The zone a worktree is IN determines its true status—this is your spatial organization of work.
 
-**Board Layout:**
-- **Horizontal flow (left-to-right):** Main workflow for all tasks - MAIN SESH -> Agor Coding Tasks -> Create PR -> Codex Review -> Human Review -> Done
-- **Vertical flow (GitHub issues):** Analyze GitHub Issue (top) -> Implement the Plan (bottom) -> joins horizontal flow at "Create PR"
+### Zone Definitions
 
-**Two entry points:**
-1. **External prompts/direct tasks:** Start at "Agor Coding Tasks" (horizontal flow)
-2. **GitHub issue-driven work:** Start at "Analyze GitHub Issue" (vertical flow)
+Document each zone on your board:
 
-## Horizontal Flow Zones (Main Workflow)
+```markdown
+### [Zone Name]
 
-### MAIN SESH
-
-- **Zone ID:** zone-1770143185072
-- **Purpose:** Primary orchestrator workspace
-- **Workflow State:** control-center
+- **Zone ID:** zone-xxxxx
+- **Purpose:** [What this zone represents]
+- **Workflow State:** [e.g., "planning", "in-progress", "review", "done"]
 - **Agent Behavior:**
-  - This zone contains the main orchestrator session
-  - Memory management, heartbeats, and meta-work happens here
-  - Don't clutter this zone with coding tasks -- it's for orchestration only
-  - Worktrees here are typically long-lived and not feature-specific
+  - [What should agents do when worktrees are in this zone?]
+  - [Any automated actions to take?]
+  - [When to move worktrees out of this zone?]
 
-**Zone Trigger:** None (manual work only)
+**Zone Trigger:** [If configured]
+- Behavior: [always_new / show_picker]
+- Agent: [claude-code / codex / gemini]
+- Prompt Template: [What prompt gets triggered]
+```
 
 ---
 
-### Agor Coding Tasks
+## Active Zone Configuration
 
-- **Zone ID:** zone-1770144681071
-- **Purpose:** Active development work (externally prompted tasks)
+### Init
+
+- **Zone ID:** zone-1772214140985
+- **Purpose:** Initial workspace and orchestration (main4 lives here permanently)
+- **Workflow State:** orchestration
+- **Position:** x: 100-500, y: 100-700
+- **Agent Behavior:**
+  - Travis02 orchestrator session remains here
+  - Not for active development work
+  - Used for coordination and memory management
+
+### In Progress
+
+- **Zone ID:** zone-1772214140986
+- **Purpose:** Active development work
 - **Workflow State:** in-progress
-- **Start here for:** Direct requests, bug reports via chat, feature ideas, refactors
+- **Position:** x: 600-1000, y: 100-700
 - **Agent Behavior:**
-  - Worktrees here are actively being worked on
-  - Check for staleness: flag if no activity in 7+ days
-  - When work is complete and ready for PR creation, move to "Create a pull request" zone
-  - If abandoned or blocked, move to "Abandoned" zone with notes explaining why
+  - Worker sessions actively implementing features
+  - Run tests frequently
+  - Update worktree metadata with progress
+  - Move to "PR Ready" when work is complete
 
-**Zone Trigger:** None (manual work)
+**Zone Trigger:**
+- Behavior: always_new
+- Agent: claude-code
+- Prompt: Auto-starts worker session to implement the work, run tests, and prepare for PR
 
----
+### PR Ready
 
-## Vertical Flow Zones (GitHub Issue Workflow)
-
-### Analyze GitHub Issue
-
-- **Zone ID:** zone-analyze-github-issue
-- **Purpose:** Deep analysis and solution design for GitHub issues
-- **Workflow State:** analysis
-- **Start here for:** Issue-driven work
-- **Agent Behavior:**
-  - **Research-only zone:** NO CODE WRITING allowed here
-  - Read and understand the GitHub issue (from `worktree.issue_url`)
-  - Search codebase, identify root cause, design solution approach
-  - Document findings (create PLAN.md or similar)
-  - When analysis complete, move to "Implement the Plan" zone
-
-**Zone Trigger:** show_picker
-```
-Please deeply analyze the GitHub issue: {{ worktree.issue_url }}
-
-Your task is to ANALYZE and DESIGN a solution, NOT to write code yet.
-
-1. Read and understand the issue thoroughly
-2. Search the codebase to understand the relevant code areas
-3. Identify the root cause or requirements
-4. Research existing patterns and conventions in the codebase
-5. Design a solution approach with step-by-step implementation plan
-6. Document your findings and proposed solution
-
-DO NOT write code or make changes yet. Focus on deep analysis and thoughtful design.
-
-When done, summarize your findings and recommend next steps (move to 'Implement the Plan' zone).
-```
-
----
-
-### Implement the Plan
-
-- **Zone ID:** zone-1770517487066
-- **Purpose:** Implementation of analyzed GitHub issues
-- **Workflow State:** implementing
-- **Agent Behavior:**
-  - Execute the plan created in "Analyze GitHub Issue" zone
-  - Reference PLAN.md or analysis document
-  - When implementation complete, move to "Create a pull request" zone
-  - **Joins horizontal flow:** After implementation, flows to "Create a pull request"
-
-**Zone Trigger:** show_picker
-```
-Go ahead and implement the plan suggested!
-```
-
----
-
-## Shared Workflow Zones (Both Flows Converge Here)
-
-Both horizontal (Agor Coding Tasks) and vertical (Implement the Plan) flows converge at "Create a pull request" and follow the same path to completion.
-
----
-
-### Create a pull request
-
-- **Zone ID:** zone-1770152350171
+- **Zone ID:** zone-1772214140987
 - **Purpose:** Work ready for pull request creation
 - **Workflow State:** ready-for-pr
+- **Position:** x: 1100-1500, y: 100-700
 - **Agent Behavior:**
-  - Run build/lint/test checks to verify work
-  - Commit any uncommitted changes
-  - Create PR if not exists
-  - Attach PR URL to worktree metadata using `worktrees.update`
-  - After PR created, decide: needs Codex review OR skip to Human review
-  - Move worktree to next zone when done
+  - Create pull request if not exists
+  - Link PR URL to worktree metadata
+  - Ensure CI passes
+  - Move to "Review by Claude" after PR created
 
-**Zone Trigger:** show_picker
-```
-ok now let's:
-- pnpm i
-- pnpm check
-- commit
-- open a PR
-- attach the pull request to the worktree using MCP
+**Zone Trigger:**
+- Behavior: always_new
+- Agent: claude-code
+- Prompt: Auto-creates PR if missing, ensures CI passes, updates worktree metadata with PR URL
 
-Please maintain a todo list so I can track progress!
-```
+### Review by Claude
 
----
-
-### Codex review
-
-- **Zone ID:** zone-1770152375353
-- **Purpose:** Automated code review by Codex agent
+- **Zone ID:** zone-1772214140988
+- **Purpose:** Code review by AI agent
 - **Workflow State:** ai-review
+- **Position:** x: 1600-2000, y: 100-700
 - **Agent Behavior:**
-  - **IMPORTANT:** This zone is OPTIONAL -- use judgment!
-  - Complex/risky code -> use Codex review
-  - Simple/confident -> skip to Human review
-  - Spawn Codex subsession with branch and PR context
-  - After review complete, move to Human review
+  - Spawn code review session
+  - Check for common issues
+  - Update PR with review comments
+  - Move to "Review By Human" after AI review complete
 
-**Zone Trigger:** show_picker
-```
-Can you please spawn a Codex subsession to review our code?
+**Zone Trigger:**
+- Behavior: always_new
+- Agent: claude-code
+- Prompt: Auto-starts code review session to analyze PR for bugs, security issues, code quality, and best practices
 
-- point the the branch: {{ worktree.name }}
-- point to the PR: {{ worktree.pull_request_url }}
+### Review By Human
 
-Pass in the context you think is more relevant to getting a good code review on our effort here. Make sure to set the subsession to callback when done with the results (that's an MCP tool parameter)!
-```
-
----
-
-### Human review
-
-- **Zone ID:** zone-1770152859108
-- **Purpose:** Awaiting human review and merge
-- **Workflow State:** terminal (agent waits)
+- **Zone ID:** zone-1772214140989
+- **Purpose:** Human review and final approval
+- **Workflow State:** human-review
+- **Position:** x: 2100-2500, y: 100-700
 - **Agent Behavior:**
-  - This is a terminal state for automated agents
-  - Don't take automated actions on worktrees here
-  - Check PR status during heartbeats:
-    - If PR merged -> Move to "Done" zone immediately
-    - If PR has requested changes -> Flag for attention
-  - Only modify worktrees if PR status changes
-
-**Zone Trigger:** None (human action required)
-
----
-
-### Done: PR merged
-
-- **Zone ID:** zone-1770155449351
-- **Purpose:** Successfully completed work (PR merged)
-- **Workflow State:** done
-- **Agent Behavior:**
-  - Mark as completed in memory
-  - Don't report in heartbeat checks (noise reduction)
-
-**Zone Trigger:** None (terminal state)
-
----
-
-### Abandoned
-
-- **Zone ID:** zone-1770517752209
-- **Purpose:** Work that was abandoned, blocked, or deemed not worth pursuing
-- **Workflow State:** abandoned
-- **Agent Behavior:**
-  - Mark as abandoned in memory
-  - Don't report in heartbeat checks (noise reduction)
-  - Record why it was abandoned for learning
-
-**Zone Trigger:** None (terminal state)
+  - Don't take automated actions
+  - Wait for Hero's review and approval
+  - Once approved, work can be merged/closed
+  - Mark as completed in memory after merge
 
 ---
 
 ## Workflow Transitions
 
+Worktrees move through zones following this workflow:
+
 ```
-                    +----------------+
-                    |   MAIN SESH    |  (Orchestrator - top of board)
-                    +----------------+
-
-HORIZONTAL FLOW (External/Direct Tasks):
-+--------------------+
-| Agor Coding Tasks  |  (Direct implementation)
-+---------+----------+
-          |
-          +---------------------------+
-                                      |
-VERTICAL FLOW (GitHub Issues):        |
-+--------------------+                |
-| Analyze GitHub     |                |
-| Issue              |                |
-+---------+----------+                |
-          |                           |
-          v                           |
-+--------------------+                |
-| Implement the      |----------------+
-| Plan               |
-+---------+----------+
-          |
-          v
-+------------------------+
-| Create a pull request  |  (Both flows converge)
-+---------+--------------+
-          |
-          +---------------+
-          |               |
-          v               v
-    +----------+   +----------------+
-    |  Codex   |   | Human review   |  (Skip Codex if simple)
-    |  review  |   |                |
-    +----+-----+   +----------------+
-         |                ^
-         +----------------+
-                    |
-                    v
-          +-----------------+
-          |  Done (merged)  |
-          +-----------------+
-
-          +-----------------+
-          |   Abandoned     |  (Can branch off from any zone)
-          +-----------------+
+[Init: main4 only] ──────────────────────────────────┐
+                                                      │
+                                     (orchestration)  │
+                                                      ▼
+New feature worktree → In Progress → PR Ready → Review by Claude → Review By Human → [Merged/Closed]
 ```
 
-**Two Entry Points:**
-1. **External/Direct tasks** -> "Agor Coding Tasks" (horizontal flow)
-2. **GitHub issues** -> "Analyze GitHub Issue" -> "Implement the Plan" (vertical flow)
+**Key Points:**
+- **Init zone** is reserved for the main4 orchestrator worktree
+- All feature/fix worktrees start in **In Progress**
+- Move to **PR Ready** when implementation complete
+- **Review by Claude** for automated code review
+- **Review By Human** for Hero's final approval
 
 ---
 
 ## Agent Instructions
 
-### For Heartbeat Checks
+**For heartbeat checks:**
 
-Zone information is **directly available** in worktree MCP responses as `zone_id` and `zone_label` fields:
+Zone information is now **directly available** in worktree MCP responses as `zone_id` and `zone_label` fields (no position calculations needed):
 
 ```
 Use agor_worktrees_list to get all worktrees.
 Each worktree includes zone_id and zone_label fields automatically.
 
 Take actions based on zone_label:
-- "Done: PR merged or worktree abandoned" -> Mark completed, archive
-- "Create a pull request" + missing pull_request_url -> Create PR
-- "Agor Coding Tasks" + stale last_updated -> Flag for attention
+- "Done: PR merged or worktree abandoned" → Mark completed in memory, archive
+- "Ready for PR" + missing pull_request_url → Create PR
+- "In Progress" + stale last_updated → Flag for attention
 ```
 
-### For New Work
+**Key points:**
+- Zone info is automatically included in `agor_worktrees_get` and `agor_worktrees_list`
+- No need to manually match positions or call `agor_boards_get`
+- Trust `zone_label` as source of truth for workflow state
+- Use `agor_worktrees_set_zone` to move worktrees between zones
 
-1. Create worktree with required `boardId`
+**For new work:**
+1. Create worktree with required `boardId` (use `agor_worktrees_create`)
 2. Use `agor_worktrees_set_zone` to place in appropriate starting zone
 3. Zone triggers may auto-start sessions (if configured)
 
 ---
 
-## Notes
+## Setup Notes
 
-- **Codex review is a judgment call, not mandatory**
-- Simple changes can skip straight to Human review
-- Zone IDs are stable, but positions/sizes may change
-- Agent behavior should adapt to your workflow, not dictate it
+**During bootstrap:**
+- Agent should help set up board structure
+- Create zones for common workflow states
+- Configure zone triggers if desired
+- Document zone purposes in this file
+
+**As you evolve:**
+- Update zone definitions when workflow changes
+- Add new zones as needed
+- Document agent behavior expectations
+- Keep this file synchronized with actual board
 
 ---
 
-**Last Updated:** [date]
+## Notes
+
+- This file should be updated whenever board structure changes
+- Zone IDs are stable, but positions/sizes may change
+- Agent behavior should adapt to your workflow, not dictate it
+- Empty template by default—fill in during bootstrap or as needed
